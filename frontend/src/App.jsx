@@ -28,6 +28,7 @@ import Tasks from './Components/Employee-Section/Tasks'
 import Payroll from "./Components/Admin-Section/PayrollDashboard";
 import EmployeePayroll from './Components/Employee-Section/EmployeePayroll';
 import AdminLetterGeneration from './Components/Admin-Section/AdminLetterGeneration';
+import EmployeeDocuments from './Components/Employee-Section/EmployeeDocuments';
 const App = () => {
   return (
     <Router>
@@ -57,6 +58,8 @@ const App = () => {
         <Route path='/performance-tracker' element={<EmployeePerformanceTracker />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/employee-payroll" element={<EmployeePayroll />} />
+        <Route path='/employeedocs' element={<EmployeeDocuments />} />
+      
       </Routes>
     </Router>
   );
