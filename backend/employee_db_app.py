@@ -12,8 +12,8 @@ import os
 DB_CONFIG = {
     'host': 'localhost',
     'user': 'root',
-    'password': 'Akshaya@2004',  # !! IMPORTANT: Ensure this is your actual MySQL password
-    'database': 'employee_db'     # !! IMPORTANT: Note the new database name
+    'password': 'Dhanish@2002!', # !! IMPORTANT: Ensure this is your actual MySQL password
+    'database': 'employee_db' # !! IMPORTANT: Note the new database name
 }
 
 # Function to get a new database connection
@@ -32,10 +32,10 @@ def get_db_connection():
 app = Flask(__name__)
 CORS(app)
 
+
 # --- CUSTOM, TEMPORARY INSECURE DECORATORS ---
 # These are simple wrappers to check for specific headers for this example.
 # A real application would use JWTs or session-based authentication.
-
 def custom_admin_required():
     def wrapper(fn):
         @wraps(fn)
@@ -59,8 +59,8 @@ def custom_user_required():
                 return jsonify({"message": "Authentication required"}), 401
         return decorator
     return wrapper
-
 # --- END TEMPORARY DECORATORS ---
+
 
 # --- Basic Health Check Endpoints ---
 @app.route('/')
@@ -81,6 +81,7 @@ def test_db_connection():
     finally:
         if conn and conn.is_connected():
             conn.close()
+
 
 # --- User Authentication Endpoints ---
 
@@ -107,7 +108,6 @@ def register_employee():
 
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
@@ -115,13 +115,12 @@ def register_employee():
 
         cursor = conn.cursor()
         query = """
-            INSERT INTO employees (username, password_hash, email, first_name, last_name, job_title, department, hire_date, role)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        INSERT INTO employees (username, password_hash, email, first_name, last_name, job_title, department, hire_date, role)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
         cursor.execute(query, (username, hashed_password, email, first_name, last_name, job_title, department, hire_date, role))
         conn.commit()
         return jsonify({"message": "Employee registered successfully!", "employee_id": cursor.lastrowid}), 201
-
     except mysql.connector.Error as err:
         if err.errno == 1062:
             return jsonify({"message": "Username or email already exists."}), 409
@@ -134,13 +133,14 @@ def register_employee():
         if conn and conn.is_connected():
             conn.close()
 
+
 @app.route('/login', methods=['POST'])
 def login():
     """
-    Authenticates a user and returns their ID and role.
+    Authenticates a user and returns their ID, role, and full name.
     """
     data = request.get_json()
-    identifier = data.get('identifier')  # Can be username or email
+    identifier = data.get('identifier') # Can be username or email
     password = data.get('password')
 
     if not identifier or not password:
@@ -148,22 +148,23 @@ def login():
 
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
             return jsonify({"message": "Database connection error."}), 500
 
         cursor = conn.cursor(dictionary=True)
-        query = "SELECT id, username, password_hash, role FROM employees WHERE username = %s OR email = %s"
+        # Updated query to also get the first_name and last_name
+        query = "SELECT id, username, password_hash, role, first_name, last_name FROM employees WHERE username = %s OR email = %s"
         cursor.execute(query, (identifier, identifier))
         user = cursor.fetchone()
 
         if user and check_password_hash(user['password_hash'], password):
-            return jsonify(employee_id=user['id'], role=user['role']), 200
+            # Concatenate first_name and last_name to get the full name
+            full_name = f"{user['first_name']} {user['last_name']}"
+            return jsonify(employee_id=user['id'], role=user['role'], name=full_name), 200
         else:
             return jsonify({"message": "Invalid username/email or password."}), 401
-
     except Exception as e:
         print(f"ERROR: login - An unexpected error occurred: {str(e)}")
         return jsonify({"message": f"An unexpected error occurred: {str(e)}"}), 500
@@ -172,6 +173,7 @@ def login():
             cursor.close()
         if conn and conn.is_connected():
             conn.close()
+
 
 # --- Employee CRUD Endpoints (Protected by Admin Role) ---
 
@@ -199,7 +201,6 @@ def add_employee():
 
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
@@ -207,13 +208,12 @@ def add_employee():
 
         cursor = conn.cursor()
         query = """
-            INSERT INTO employees (username, password_hash, email, first_name, last_name, job_title, department, hire_date, role)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        INSERT INTO employees (username, password_hash, email, first_name, last_name, job_title, department, hire_date, role)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
         cursor.execute(query, (username, hashed_password, email, first_name, last_name, job_title, department, hire_date, role))
         conn.commit()
         return jsonify({"message": "Employee added successfully!", "employee_id": cursor.lastrowid}), 201
-
     except mysql.connector.Error as err:
         if err.errno == 1062:
             return jsonify({"message": "Username or email already exists."}), 409
@@ -226,30 +226,25 @@ def add_employee():
         if conn and conn.is_connected():
             conn.close()
 
+
 @app.route('/employees', methods=['GET'])
-@custom_user_required()  # Any logged-in user can view the list of employees
+@custom_user_required() # Any logged-in user can view the list of employees
 def get_all_employees():
     """
     Retrieves a list of all employees.
     """
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
             return jsonify({"message": "Database connection error."}), 500
 
         cursor = conn.cursor(dictionary=True)
-        query = """
-            SELECT id, username, email, first_name, last_name, job_title, department, hire_date, role
-            FROM employees
-            ORDER BY last_name, first_name
-        """
+        query = "SELECT id, username, email, first_name, last_name, job_title, department, hire_date, role FROM employees ORDER BY last_name, first_name"
         cursor.execute(query)
         employees = cursor.fetchall()
         return jsonify(employees), 200
-
     except Exception as e:
         return jsonify({"message": f"An unexpected error occurred: {str(e)}"}), 500
     finally:
@@ -266,26 +261,20 @@ def get_employee_details(employee_id):
     """
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
             return jsonify({"message": "Database connection error."}), 500
 
         cursor = conn.cursor(dictionary=True)
-        query = """
-            SELECT id, username, email, first_name, last_name, job_title, department, hire_date, role
-            FROM employees
-            WHERE id = %s
-        """
+        query = "SELECT id, username, email, first_name, last_name, job_title, department, hire_date, role FROM employees WHERE id = %s"
         cursor.execute(query, (employee_id,))
         employee = cursor.fetchone()
-
+        
         if not employee:
             return jsonify({"message": "Employee not found."}), 404
-
+        
         return jsonify(employee), 200
-
     except Exception as e:
         return jsonify({"message": f"An unexpected error occurred: {str(e)}"}), 500
     finally:
@@ -303,7 +292,7 @@ def update_employee(employee_id):
     data = request.get_json()
     updates = []
     params = []
-
+    
     # Dynamically build the update query based on the fields provided
     if 'username' in data:
         updates.append("username = %s")
@@ -333,13 +322,12 @@ def update_employee(employee_id):
         hashed_password = generate_password_hash(data['password'])
         updates.append("password_hash = %s")
         params.append(hashed_password)
-
+        
     if not updates:
         return jsonify({"message": "No fields provided for update."}), 400
-
+        
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
@@ -350,12 +338,11 @@ def update_employee(employee_id):
         params.append(employee_id)
         cursor.execute(query, tuple(params))
         conn.commit()
-
+        
         if cursor.rowcount == 0:
             return jsonify({"message": "Employee not found or no changes made."}), 404
-
+        
         return jsonify({"message": "Employee updated successfully!"}), 200
-
     except mysql.connector.Error as err:
         if err.errno == 1062:
             return jsonify({"message": "Username or email already exists."}), 409
@@ -376,21 +363,19 @@ def delete_employee(employee_id):
     """
     conn = None
     cursor = None
-
     try:
         conn = get_db_connection()
         if conn is None:
             return jsonify({"message": "Database connection error."}), 500
-
+        
         cursor = conn.cursor()
         cursor.execute("DELETE FROM employees WHERE id = %s", (employee_id,))
         conn.commit()
-
+        
         if cursor.rowcount == 0:
             return jsonify({"message": "Employee not found or already deleted."}), 404
-
+        
         return jsonify({"message": "Employee deleted successfully!"}), 200
-
     except Exception as e:
         return jsonify({"message": f"An unexpected error occurred: {str(e)}"}), 500
     finally:
@@ -398,6 +383,7 @@ def delete_employee(employee_id):
             cursor.close()
         if conn and conn.is_connected():
             conn.close()
+
 
 # Run the Flask application
 if __name__ == '__main__':
