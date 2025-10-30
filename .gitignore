@@ -1,1 +1,47 @@
+]Existing content should remain:
+
 backend/employee_db_app.py
+
+--- APPEND NEW RULES BELOW THIS LINE ---
+
+--- PYTHON VIRTUAL ENVIRONMENT & BUILD FILES ---
+
+Ignore the environment that caused the warnings
+
+venv/
+.venv/
+pycache/
+*.pyc
+*.pyd
+
+--- JAVA SPRING BOOT & MAVEN/GRADLE BUILD FILES ---
+
+Ignore compiled Java classes and build artifacts
+
+*.class
+target/
+build/
+
+IDE files (IntelliJ, Eclipse, etc.)
+
+*.iml
+.idea/
+.settings/
+.classpath
+.project
+
+--- JAVASCRIPT/REACT FRONTEND FILES ---
+
+Ignore huge dependencies managed by package.json
+
+/node_modules
+
+Production build folder
+
+/build
+.env
+.env.*
+
+--- LOGS ---
+
+*.log
